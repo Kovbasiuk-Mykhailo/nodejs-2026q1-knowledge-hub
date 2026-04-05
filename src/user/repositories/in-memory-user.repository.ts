@@ -27,8 +27,4 @@ export class InMemoryUserRepository implements IUserRepository {
   delete(id: string): void {
     this.users = this.users.filter((u) => u.id !== id);
   }
-
-  findByIds(ids: string[]): User[] {
-    return this.users.filter((u) => ids.includes(u.id));
-  }
 }

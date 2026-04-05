@@ -7,6 +7,4 @@ export interface IUserRepository {
   findById(id: string): User | undefined;
   save(user: User): User;
   delete(id: string): void;
-  /** Cascade: set authorId to null on matching articles */
-  findByIds(ids: string[]): User[];
 }
