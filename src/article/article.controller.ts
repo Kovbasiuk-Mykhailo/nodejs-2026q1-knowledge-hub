@@ -11,11 +11,11 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ArticleService } from './article.service';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
-import { ArticleStatus } from '../common/enums/article-status.enum';
+import { ArticleQueryDto } from './dto/article-query.dto';
 
 @ApiTags('Articles')
 @Controller('article')
@@ -26,31 +26,12 @@ export class ArticleController {
   @ApiOperation({
     summary: 'Get all articles (supports filtering, pagination, sorting)',
   })
-  @ApiQuery({ name: 'status', enum: ArticleStatus, required: false })
-  @ApiQuery({ name: 'categoryId', required: false })
-  @ApiQuery({ name: 'tag', required: false })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'sortBy', required: false })
-  @ApiQuery({ name: 'order', enum: ['asc', 'desc'], required: false })
   @ApiResponse({ status: 200, description: 'List of articles' })
-  findAll(
-    @Query('status') status?: ArticleStatus,
-    @Query('categoryId') categoryId?: string,
-    @Query('tag') tag?: string,
-    @Query('page') pageStr?: string,
-    @Query('limit') limitStr?: string,
-    @Query('sortBy') sortBy?: string,
-    @Query('order') order?: 'asc' | 'desc',
-  ) {
+  findAll(@Query() query: ArticleQueryDto) {
+    const { status, categoryId, tag, page, limit, sortBy, order } = query;
     return this.articleService.findAll(
       { status, categoryId, tag },
-      {
-        page: pageStr !== undefined ? +pageStr : undefined,
-        limit: limitStr !== undefined ? +limitStr : undefined,
-        sortBy,
-        order,
-      },
+      { page, limit, sortBy, order },
     );
   }
 

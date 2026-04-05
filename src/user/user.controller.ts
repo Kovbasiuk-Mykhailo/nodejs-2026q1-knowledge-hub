@@ -11,10 +11,11 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
+import { ListQueryDto } from '../common/dto/list-query.dto';
 
 @ApiTags('Users')
 @Controller('user')
@@ -23,23 +24,9 @@ export class UserController {
 
   @Get()
   @ApiOperation({ summary: 'Get all users' })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'sortBy', required: false })
-  @ApiQuery({ name: 'order', enum: ['asc', 'desc'], required: false })
   @ApiResponse({ status: 200, description: 'List of users' })
-  findAll(
-    @Query('page') pageStr?: string,
-    @Query('limit') limitStr?: string,
-    @Query('sortBy') sortBy?: string,
-    @Query('order') order?: 'asc' | 'desc',
-  ) {
-    return this.userService.findAll({
-      page: pageStr !== undefined ? +pageStr : undefined,
-      limit: limitStr !== undefined ? +limitStr : undefined,
-      sortBy,
-      order,
-    });
+  findAll(@Query() query: ListQueryDto) {
+    return this.userService.findAll(query);
   }
 
   @Get(':id')

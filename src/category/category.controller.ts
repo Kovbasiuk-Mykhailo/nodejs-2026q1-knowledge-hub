@@ -11,10 +11,11 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ListQueryDto } from '../common/dto/list-query.dto';
 
 @ApiTags('Categories')
 @Controller('category')
@@ -23,23 +24,9 @@ export class CategoryController {
 
   @Get()
   @ApiOperation({ summary: 'Get all categories' })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'sortBy', required: false })
-  @ApiQuery({ name: 'order', enum: ['asc', 'desc'], required: false })
   @ApiResponse({ status: 200, description: 'List of categories' })
-  findAll(
-    @Query('page') pageStr?: string,
-    @Query('limit') limitStr?: string,
-    @Query('sortBy') sortBy?: string,
-    @Query('order') order?: 'asc' | 'desc',
-  ) {
-    return this.categoryService.findAll({
-      page: pageStr !== undefined ? +pageStr : undefined,
-      limit: limitStr !== undefined ? +limitStr : undefined,
-      sortBy,
-      order,
-    });
+  findAll(@Query() query: ListQueryDto) {
+    return this.categoryService.findAll(query);
   }
 
   @Get(':id')
