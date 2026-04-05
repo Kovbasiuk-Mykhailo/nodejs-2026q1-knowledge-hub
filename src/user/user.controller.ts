@@ -15,8 +15,6 @@ import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
-import { paginate } from '../common/dto/pagination.dto';
-import { sort } from '../common/dto/sorting.dto';
 
 @ApiTags('Users')
 @Controller('user')
@@ -36,14 +34,12 @@ export class UserController {
     @Query('sortBy') sortBy?: string,
     @Query('order') order?: 'asc' | 'desc',
   ) {
-    const users = this.userService.findAll();
-    const sorted = sort(users, sortBy, order);
-    if (pageStr !== undefined || limitStr !== undefined) {
-      const page = pageStr ? parseInt(pageStr, 10) : 1;
-      const limit = limitStr ? parseInt(limitStr, 10) : 10;
-      return paginate(sorted, page, limit);
-    }
-    return sorted;
+    return this.userService.findAll({
+      page: pageStr !== undefined ? +pageStr : undefined,
+      limit: limitStr !== undefined ? +limitStr : undefined,
+      sortBy,
+      order,
+    });
   }
 
   @Get(':id')

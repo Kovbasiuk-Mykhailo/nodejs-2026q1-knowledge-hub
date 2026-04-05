@@ -15,8 +15,6 @@ import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
-import { paginate } from '../common/dto/pagination.dto';
-import { sort } from '../common/dto/sorting.dto';
 
 @ApiTags('Categories')
 @Controller('category')
@@ -36,14 +34,12 @@ export class CategoryController {
     @Query('sortBy') sortBy?: string,
     @Query('order') order?: 'asc' | 'desc',
   ) {
-    const categories = this.categoryService.findAll();
-    const sorted = sort(categories, sortBy, order);
-    if (pageStr !== undefined || limitStr !== undefined) {
-      const page = pageStr ? parseInt(pageStr, 10) : 1;
-      const limit = limitStr ? parseInt(limitStr, 10) : 10;
-      return paginate(sorted, page, limit);
-    }
-    return sorted;
+    return this.categoryService.findAll({
+      page: pageStr !== undefined ? +pageStr : undefined,
+      limit: limitStr !== undefined ? +limitStr : undefined,
+      sortBy,
+      order,
+    });
   }
 
   @Get(':id')

@@ -12,19 +12,30 @@ import { UpdatePasswordDto } from './dto/update-password.dto';
 import { UserRole } from '../common/enums/user-role.enum';
 import { ArticleService } from '../article/article.service';
 import { CommentService } from '../comment/comment.service';
+import {
+  IUserRepository,
+  USER_REPOSITORY,
+} from './repositories/user-repository.interface';
+import {
+  ListQuery,
+  PaginatedResult,
+  applyListQuery,
+} from '../common/dto/list-query';
+
+type SafeUser = Omit<User, 'password'>;
 
 @Injectable()
 export class UserService {
-  private users: User[] = [];
-
   constructor(
+    @Inject(USER_REPOSITORY)
+    private readonly userRepository: IUserRepository,
     @Inject(forwardRef(() => ArticleService))
     private readonly articleService: ArticleService,
     @Inject(forwardRef(() => CommentService))
     private readonly commentService: CommentService,
   ) {}
 
-  private omitPassword(user: User): Omit<User, 'password'> {
+  private omitPassword(user: User): SafeUser {
     return {
       id: user.id,
       login: user.login,
@@ -34,17 +45,18 @@ export class UserService {
     };
   }
 
-  findAll(): Omit<User, 'password'>[] {
-    return this.users.map(this.omitPassword);
+  findAll(query: ListQuery = {}): SafeUser[] | PaginatedResult<SafeUser> {
+    const users = this.userRepository.findAll().map(this.omitPassword);
+    return applyListQuery(users, query);
   }
 
-  findOne(id: string): Omit<User, 'password'> {
-    const user = this.users.find((u) => u.id === id);
+  findOne(id: string): SafeUser {
+    const user = this.userRepository.findById(id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
     return this.omitPassword(user);
   }
 
-  create(dto: CreateUserDto): Omit<User, 'password'> {
+  create(dto: CreateUserDto): SafeUser {
     const now = Date.now();
     const user: User = {
       id: randomUUID(),
@@ -54,30 +66,27 @@ export class UserService {
       createdAt: now,
       updatedAt: now,
     };
-    this.users.push(user);
+    this.userRepository.save(user);
     return this.omitPassword(user);
   }
 
-  updatePassword(id: string, dto: UpdatePasswordDto): Omit<User, 'password'> {
-    const user = this.users.find((u) => u.id === id);
+  updatePassword(id: string, dto: UpdatePasswordDto): SafeUser {
+    const user = this.userRepository.findById(id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
     if (user.password !== dto.oldPassword) {
       throw new ForbiddenException('Old password is incorrect');
     }
     user.password = dto.newPassword;
     user.updatedAt = Date.now();
+    this.userRepository.save(user);
     return this.omitPassword(user);
   }
 
   remove(id: string): void {
-    const idx = this.users.findIndex((u) => u.id === id);
-    if (idx === -1) throw new NotFoundException(`User ${id} not found`);
+    const user = this.userRepository.findById(id);
+    if (!user) throw new NotFoundException(`User ${id} not found`);
     this.articleService.nullifyAuthor(id);
     this.commentService.deleteByAuthor(id);
-    this.users.splice(idx, 1);
-  }
-
-  exists(id: string): boolean {
-    return this.users.some((u) => u.id === id);
+    this.userRepository.delete(id);
   }
 }
