@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  forwardRef,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Comment } from './comment.entity';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -6,12 +11,15 @@ import {
   ICommentRepository,
   COMMENT_REPOSITORY,
 } from './repositories/comment-repository.interface';
+import { ArticleService } from '../article/article.service';
 
 @Injectable()
 export class CommentService {
   constructor(
     @Inject(COMMENT_REPOSITORY)
     private readonly commentRepository: ICommentRepository,
+    @Inject(forwardRef(() => ArticleService))
+    private readonly articleService: ArticleService,
   ) {}
 
   findByArticle(articleId: string): Comment[] {
@@ -25,6 +33,7 @@ export class CommentService {
   }
 
   create(dto: CreateCommentDto): Comment {
+    this.articleService.validateExists(dto.articleId);
     const comment: Comment = {
       id: randomUUID(),
       content: dto.content,

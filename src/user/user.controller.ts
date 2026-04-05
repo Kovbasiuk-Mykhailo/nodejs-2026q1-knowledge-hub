@@ -15,7 +15,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
-import { ListQueryDto } from '../common/dto/list-query.dto';
+import { UserQueryDto } from './dto/user-query.dto';
 
 @ApiTags('Users')
 @Controller('user')
@@ -25,7 +25,7 @@ export class UserController {
   @Get()
   @ApiOperation({ summary: 'Get all users' })
   @ApiResponse({ status: 200, description: 'List of users' })
-  findAll(@Query() query: ListQueryDto) {
+  findAll(@Query() query: UserQueryDto) {
     return this.userService.findAll(query);
   }
 

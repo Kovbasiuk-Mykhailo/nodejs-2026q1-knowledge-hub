@@ -90,8 +90,7 @@ export class ArticleService {
   }
 
   remove(id: string): void {
-    const article = this.articleRepository.findById(id);
-    if (!article) throw new NotFoundException(`Article ${id} not found`);
+    this.findOne(id);
     this.commentService.deleteByArticle(id);
     this.articleRepository.delete(id);
   }

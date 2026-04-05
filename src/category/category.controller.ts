@@ -15,7 +15,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
-import { ListQueryDto } from '../common/dto/list-query.dto';
+import { CategoryQueryDto } from './dto/category-query.dto';
 
 @ApiTags('Categories')
 @Controller('category')
@@ -25,7 +25,7 @@ export class CategoryController {
   @Get()
   @ApiOperation({ summary: 'Get all categories' })
   @ApiResponse({ status: 200, description: 'List of categories' })
-  findAll(@Query() query: ListQueryDto) {
+  findAll(@Query() query: CategoryQueryDto) {
     return this.categoryService.findAll(query);
   }
 

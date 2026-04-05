@@ -35,14 +35,8 @@ export class UserService {
     private readonly commentService: CommentService,
   ) {}
 
-  private omitPassword(user: User): SafeUser {
-    return {
-      id: user.id,
-      login: user.login,
-      role: user.role,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    };
+  private omitPassword({ password: _password, ...safe }: User): SafeUser {
+    return safe;
   }
 
   findAll(query: ListQuery = {}): SafeUser[] | PaginatedResult<SafeUser> {

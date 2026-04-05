@@ -12,16 +12,12 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CommentService } from './comment.service';
-import { ArticleService } from '../article/article.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 
 @ApiTags('Comments')
 @Controller('comment')
 export class CommentController {
-  constructor(
-    private readonly commentService: CommentService,
-    private readonly articleService: ArticleService,
-  ) {}
+  constructor(private readonly commentService: CommentService) {}
 
   @Get()
   @ApiOperation({ summary: 'Get all comments for an article' })
@@ -50,7 +46,6 @@ export class CommentController {
     description: 'Referenced article does not exist',
   })
   create(@Body() dto: CreateCommentDto) {
-    this.articleService.validateExists(dto.articleId);
     return this.commentService.create(dto);
   }
 

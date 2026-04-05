@@ -17,14 +17,3 @@ export class PaginationDto {
   @IsPositive()
   limit?: number;
 }
-
-export function paginate<T>(
-  items: T[],
-  page = 1,
-  limit = 10,
-): { data: T[]; total: number; page: number; limit: number } {
-  const total = items.length;
-  const start = (page - 1) * limit;
-  const data = items.slice(start, start + limit);
-  return { data, total, page, limit };
-}
