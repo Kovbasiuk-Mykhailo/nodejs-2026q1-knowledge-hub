@@ -9,11 +9,14 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { paginate } from '../common/dto/pagination.dto';
+import { sort } from '../common/dto/sorting.dto';
 
 @ApiTags('Categories')
 @Controller('category')
@@ -22,9 +25,25 @@ export class CategoryController {
 
   @Get()
   @ApiOperation({ summary: 'Get all categories' })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiQuery({ name: 'sortBy', required: false })
+  @ApiQuery({ name: 'order', enum: ['asc', 'desc'], required: false })
   @ApiResponse({ status: 200, description: 'List of categories' })
-  findAll() {
-    return this.categoryService.findAll();
+  findAll(
+    @Query('page') pageStr?: string,
+    @Query('limit') limitStr?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('order') order?: 'asc' | 'desc',
+  ) {
+    const categories = this.categoryService.findAll();
+    const sorted = sort(categories, sortBy, order);
+    if (pageStr !== undefined || limitStr !== undefined) {
+      const page = pageStr ? parseInt(pageStr, 10) : 1;
+      const limit = limitStr ? parseInt(limitStr, 10) : 10;
+      return paginate(sorted, page, limit);
+    }
+    return sorted;
   }
 
   @Get(':id')

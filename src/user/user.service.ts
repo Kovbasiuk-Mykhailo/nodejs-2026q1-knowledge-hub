@@ -25,8 +25,13 @@ export class UserService {
   ) {}
 
   private omitPassword(user: User): Omit<User, 'password'> {
-    const { password: _pw, ...rest } = user;
-    return rest;
+    return {
+      id: user.id,
+      login: user.login,
+      role: user.role,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
   }
 
   findAll(): Omit<User, 'password'>[] {
@@ -53,10 +58,7 @@ export class UserService {
     return this.omitPassword(user);
   }
 
-  updatePassword(
-    id: string,
-    dto: UpdatePasswordDto,
-  ): Omit<User, 'password'> {
+  updatePassword(id: string, dto: UpdatePasswordDto): Omit<User, 'password'> {
     const user = this.users.find((u) => u.id === id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
     if (user.password !== dto.oldPassword) {

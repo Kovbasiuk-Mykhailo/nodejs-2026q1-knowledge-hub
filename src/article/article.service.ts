@@ -103,9 +103,7 @@ export class ArticleService {
 
   validateExists(id: string): void {
     if (!this.articles.some((a) => a.id === id)) {
-      throw new UnprocessableEntityException(
-        `Article ${id} does not exist`,
-      );
+      throw new UnprocessableEntityException(`Article ${id} does not exist`);
     }
   }
 }

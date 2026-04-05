@@ -45,7 +45,10 @@ export class CommentController {
   @ApiOperation({ summary: 'Create comment' })
   @ApiResponse({ status: 201, description: 'Comment created' })
   @ApiResponse({ status: 400, description: 'Invalid body or invalid UUID' })
-  @ApiResponse({ status: 422, description: 'Referenced article does not exist' })
+  @ApiResponse({
+    status: 422,
+    description: 'Referenced article does not exist',
+  })
   create(@Body() dto: CreateCommentDto) {
     this.articleService.validateExists(dto.articleId);
     return this.commentService.create(dto);
