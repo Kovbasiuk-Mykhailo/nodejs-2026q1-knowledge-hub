@@ -1,12 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Category } from './category.entity';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ArticleService } from '../article/article.service';
 
 @Injectable()
 export class CategoryService {
   private categories: Category[] = [];
+
+  constructor(
+    @Inject(forwardRef(() => ArticleService))
+    private readonly articleService: ArticleService,
+  ) {}
 
   findAll(): Category[] {
     return this.categories;
@@ -38,6 +44,7 @@ export class CategoryService {
   remove(id: string): void {
     const idx = this.categories.findIndex((c) => c.id === id);
     if (idx === -1) throw new NotFoundException(`Category ${id} not found`);
+    this.articleService.nullifyCategoryId(id);
     this.categories.splice(idx, 1);
   }
 

@@ -1,5 +1,7 @@
 import {
   ForbiddenException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,10 +10,19 @@ import { User } from './user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { UserRole } from '../common/enums/user-role.enum';
+import { ArticleService } from '../article/article.service';
+import { CommentService } from '../comment/comment.service';
 
 @Injectable()
 export class UserService {
   private users: User[] = [];
+
+  constructor(
+    @Inject(forwardRef(() => ArticleService))
+    private readonly articleService: ArticleService,
+    @Inject(forwardRef(() => CommentService))
+    private readonly commentService: CommentService,
+  ) {}
 
   private omitPassword(user: User): Omit<User, 'password'> {
     const { password: _pw, ...rest } = user;
@@ -59,10 +70,11 @@ export class UserService {
   remove(id: string): void {
     const idx = this.users.findIndex((u) => u.id === id);
     if (idx === -1) throw new NotFoundException(`User ${id} not found`);
+    this.articleService.nullifyAuthor(id);
+    this.commentService.deleteByAuthor(id);
     this.users.splice(idx, 1);
   }
 
-  /** Called by ArticleService and CommentService cascade hooks */
   exists(id: string): boolean {
     return this.users.some((u) => u.id === id);
   }
