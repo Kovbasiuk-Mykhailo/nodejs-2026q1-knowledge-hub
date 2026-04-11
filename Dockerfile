@@ -2,22 +2,34 @@ FROM node:24-alpine AS builder
 
 WORKDIR /app
 
+# Install build tools for native module compilation (bcrypt)
+RUN apk add --no-cache python3 make g++
+
+# Point node-gyp to python3 and to the Node.js headers already in the image
+# This avoids any outbound network requests during native module compilation
+ENV PYTHON=/usr/bin/python3
+ENV npm_config_nodedir=/usr/local
+
 COPY package*.json ./
-RUN npm ci
+# Force bcrypt to compile from source (skip pre-built binary download)
+RUN npm_config_build_from_source=true npm ci
 
 COPY . .
 RUN npm run build
 
+# Prune dev deps so production stage can copy node_modules directly
+RUN npm prune --omit=dev
+
 FROM node:24-alpine AS production
 
+# Install curl for health checks
 RUN apk add --no-cache curl
 
 WORKDIR /app
 
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package*.json ./
-
-RUN npm ci --omit=dev
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 USER appuser
