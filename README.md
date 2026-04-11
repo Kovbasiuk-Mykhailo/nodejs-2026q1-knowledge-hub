@@ -53,10 +53,11 @@ Adminer UI will be available at http://localhost:8080
 
 ### Docker Hub
 
-The application image is published at: TODO: <add image URL>
+The application image is published at:  
+**https://hub.docker.com/r/mkovbasiuk/knowledge-hub**
 
 ```bash
-docker pull <dockerhub-username>/knowledge-hub:latest
+docker pull mkovbasiuk/knowledge-hub:latest
 ```
 
 ## Testing
