@@ -7,11 +7,7 @@ import {
   ICategoryRepository,
   CATEGORY_REPOSITORY,
 } from './repositories/category-repository.interface';
-import {
-  ListQuery,
-  PaginatedResult,
-  applyListQuery,
-} from '../common/dto/list-query';
+import { ListQuery, PaginatedResult } from '../common/dto/list-query';
 
 @Injectable()
 export class CategoryService {
@@ -23,7 +19,7 @@ export class CategoryService {
   async findAll(
     query: ListQuery = {},
   ): Promise<Category[] | PaginatedResult<Category>> {
-    return applyListQuery(await this.categoryRepository.findAll(), query);
+    return this.categoryRepository.findAll(query);
   }
 
   async findOne(id: string): Promise<Category> {

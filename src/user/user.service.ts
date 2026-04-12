@@ -13,11 +13,7 @@ import {
   IUserRepository,
   USER_REPOSITORY,
 } from './repositories/user-repository.interface';
-import {
-  ListQuery,
-  PaginatedResult,
-  applyListQuery,
-} from '../common/dto/list-query';
+import { ListQuery, PaginatedResult } from '../common/dto/list-query';
 
 type SafeUser = Omit<User, 'password'>;
 
@@ -35,8 +31,11 @@ export class UserService {
   async findAll(
     query: ListQuery = {},
   ): Promise<SafeUser[] | PaginatedResult<SafeUser>> {
-    const users = (await this.userRepository.findAll()).map(this.omitPassword);
-    return applyListQuery(users, query);
+    const result = await this.userRepository.findAll(query);
+    if (Array.isArray(result)) {
+      return result.map(this.omitPassword);
+    }
+    return { ...result, data: result.data.map(this.omitPassword) };
   }
 
   async findOne(id: string): Promise<SafeUser> {

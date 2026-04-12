@@ -1,15 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { UserRole as PrismaUserRole } from '@prisma/client';
+import { UserRole as PrismaUserRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { User } from '../user.entity';
 import { IUserRepository } from './user-repository.interface';
 import { UserRole } from '../../common/enums/user-role.enum';
+import { ListQuery, PaginatedResult } from '../../common/dto/list-query';
 
 @Injectable()
 export class PrismaUserRepository implements IUserRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  private toEntity(prismaUser: {
+  private toEntity(row: {
     id: string;
     login: string;
     password: string;
@@ -18,18 +19,38 @@ export class PrismaUserRepository implements IUserRepository {
     updatedAt: Date;
   }): User {
     return {
-      id: prismaUser.id,
-      login: prismaUser.login,
-      password: prismaUser.password,
-      role: prismaUser.role as unknown as UserRole,
-      createdAt: prismaUser.createdAt.getTime(),
-      updatedAt: prismaUser.updatedAt.getTime(),
+      id: row.id,
+      login: row.login,
+      password: row.password,
+      role: row.role as unknown as UserRole,
+      createdAt: row.createdAt.getTime(),
+      updatedAt: row.updatedAt.getTime(),
     };
   }
 
-  async findAll(): Promise<User[]> {
-    const users = await this.prisma.user.findMany();
-    return users.map((u) => this.toEntity(u));
+  async findAll(
+    query: ListQuery = {},
+  ): Promise<User[] | PaginatedResult<User>> {
+    const orderBy = query.sortBy
+      ? ({
+          [query.sortBy]: query.order ?? 'asc',
+        } as Prisma.UserOrderByWithRelationInput)
+      : undefined;
+
+    if (query.page !== undefined || query.limit !== undefined) {
+      const page = query.page ?? 1;
+      const limit = query.limit ?? 10;
+      const skip = (page - 1) * limit;
+
+      const [rows, total] = await Promise.all([
+        this.prisma.user.findMany({ orderBy, skip, take: limit }),
+        this.prisma.user.count(),
+      ]);
+      return { data: rows.map((r) => this.toEntity(r)), total, page, limit };
+    }
+
+    const rows = await this.prisma.user.findMany({ orderBy });
+    return rows.map((r) => this.toEntity(r));
   }
 
   async findById(id: string): Promise<User | undefined> {

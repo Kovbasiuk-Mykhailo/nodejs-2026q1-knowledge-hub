@@ -15,11 +15,7 @@ import {
   IArticleRepository,
   ARTICLE_REPOSITORY,
 } from './repositories/article-repository.interface';
-import {
-  ListQuery,
-  PaginatedResult,
-  applyListQuery,
-} from '../common/dto/list-query';
+import { ListQuery, PaginatedResult } from '../common/dto/list-query';
 
 export interface ArticleFilter {
   status?: ArticleStatus;
@@ -40,8 +36,7 @@ export class ArticleService {
     filter: ArticleFilter = {},
     query: ListQuery = {},
   ): Promise<Article[] | PaginatedResult<Article>> {
-    const articles = await this.articleRepository.findAll(filter);
-    return applyListQuery(articles, query);
+    return this.articleRepository.findAll(filter, query);
   }
 
   async findOne(id: string): Promise<Article> {
