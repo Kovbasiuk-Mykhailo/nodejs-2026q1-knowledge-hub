@@ -27,6 +27,39 @@ After starting the app on port (4000 as default) you can open
 in your browser OpenAPI documentation by typing http://localhost:4000/doc/.
 For more information about OpenAPI/Swagger please visit https://swagger.io/.
 
+## Running with Docker
+
+### Prerequisites
+
+- [Docker](https://docs.docker.com/engine/install/) installed
+- Copy `.env.example` to `.env` and fill in the values
+
+### Start all services
+
+```bash
+docker-compose up --build
+```
+
+The API will be available at http://localhost:4000  
+OpenAPI docs: http://localhost:4000/doc/
+
+### Start with Adminer (database UI)
+
+```bash
+docker-compose --profile debug up --build
+```
+
+Adminer UI will be available at http://localhost:8080
+
+### Docker Hub
+
+The application image is published at:  
+**https://hub.docker.com/r/mkovbasiuk/knowledge-hub**
+
+```bash
+docker pull mkovbasiuk/knowledge-hub:latest
+```
+
 ## Testing
 
 After application running open new terminal and enter:

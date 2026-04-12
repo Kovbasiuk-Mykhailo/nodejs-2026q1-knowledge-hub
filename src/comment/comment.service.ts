@@ -22,18 +22,18 @@ export class CommentService {
     private readonly articleService: ArticleService,
   ) {}
 
-  findByArticle(articleId: string): Comment[] {
+  async findByArticle(articleId: string): Promise<Comment[]> {
     return this.commentRepository.findAll({ articleId });
   }
 
-  findOne(id: string): Comment {
-    const comment = this.commentRepository.findById(id);
+  async findOne(id: string): Promise<Comment> {
+    const comment = await this.commentRepository.findById(id);
     if (!comment) throw new NotFoundException(`Comment ${id} not found`);
     return comment;
   }
 
-  create(dto: CreateCommentDto): Comment {
-    this.articleService.validateExists(dto.articleId);
+  async create(dto: CreateCommentDto): Promise<Comment> {
+    await this.articleService.validateExists(dto.articleId);
     const comment: Comment = {
       id: randomUUID(),
       content: dto.content,
@@ -44,17 +44,17 @@ export class CommentService {
     return this.commentRepository.save(comment);
   }
 
-  remove(id: string): void {
-    const comment = this.commentRepository.findById(id);
+  async remove(id: string): Promise<void> {
+    const comment = await this.commentRepository.findById(id);
     if (!comment) throw new NotFoundException(`Comment ${id} not found`);
-    this.commentRepository.delete(id);
+    await this.commentRepository.delete(id);
   }
 
-  deleteByArticle(articleId: string): void {
-    this.commentRepository.deleteByArticleId(articleId);
+  async deleteByArticle(articleId: string): Promise<void> {
+    await this.commentRepository.deleteByArticleId(articleId);
   }
 
-  deleteByAuthor(authorId: string): void {
-    this.commentRepository.deleteByAuthorId(authorId);
+  async deleteByAuthor(authorId: string): Promise<void> {
+    await this.commentRepository.deleteByAuthorId(authorId);
   }
 }

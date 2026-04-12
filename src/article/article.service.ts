@@ -2,7 +2,6 @@ import {
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
-  forwardRef,
   Inject,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -10,16 +9,11 @@ import { Article } from './article.entity';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { ArticleStatus } from '../common/enums/article-status.enum';
-import { CommentService } from '../comment/comment.service';
 import {
   IArticleRepository,
   ARTICLE_REPOSITORY,
 } from './repositories/article-repository.interface';
-import {
-  ListQuery,
-  PaginatedResult,
-  applyListQuery,
-} from '../common/dto/list-query';
+import { ListQuery, PaginatedResult } from '../common/dto/list-query';
 
 export interface ArticleFilter {
   status?: ArticleStatus;
@@ -32,36 +26,22 @@ export class ArticleService {
   constructor(
     @Inject(ARTICLE_REPOSITORY)
     private readonly articleRepository: IArticleRepository,
-    @Inject(forwardRef(() => CommentService))
-    private readonly commentService: CommentService,
   ) {}
 
-  findAll(
+  async findAll(
     filter: ArticleFilter = {},
     query: ListQuery = {},
-  ): Article[] | PaginatedResult<Article> {
-    let articles = this.articleRepository.findAll();
-
-    if (filter.status) {
-      articles = articles.filter((a) => a.status === filter.status);
-    }
-    if (filter.categoryId) {
-      articles = articles.filter((a) => a.categoryId === filter.categoryId);
-    }
-    if (filter.tag) {
-      articles = articles.filter((a) => a.tags.includes(filter.tag));
-    }
-
-    return applyListQuery(articles, query);
+  ): Promise<Article[] | PaginatedResult<Article>> {
+    return this.articleRepository.findAll(filter, query);
   }
 
-  findOne(id: string): Article {
-    const article = this.articleRepository.findById(id);
+  async findOne(id: string): Promise<Article> {
+    const article = await this.articleRepository.findById(id);
     if (!article) throw new NotFoundException(`Article ${id} not found`);
     return article;
   }
 
-  create(dto: CreateArticleDto): Article {
+  async create(dto: CreateArticleDto): Promise<Article> {
     const now = Date.now();
     const article: Article = {
       id: randomUUID(),
@@ -77,8 +57,8 @@ export class ArticleService {
     return this.articleRepository.save(article);
   }
 
-  update(id: string, dto: UpdateArticleDto): Article {
-    const article = this.findOne(id);
+  async update(id: string, dto: UpdateArticleDto): Promise<Article> {
+    const article = await this.findOne(id);
     if (dto.title !== undefined) article.title = dto.title;
     if (dto.content !== undefined) article.content = dto.content;
     if (dto.status !== undefined) article.status = dto.status;
@@ -89,32 +69,14 @@ export class ArticleService {
     return this.articleRepository.save(article);
   }
 
-  remove(id: string): void {
-    this.findOne(id);
-    this.commentService.deleteByArticle(id);
-    this.articleRepository.delete(id);
+  async remove(id: string): Promise<void> {
+    await this.findOne(id);
+    await this.articleRepository.delete(id);
   }
 
-  nullifyAuthor(authorId: string): void {
-    const now = Date.now();
-    this.articleRepository.findByAuthorId(authorId).forEach((a) => {
-      a.authorId = null;
-      a.updatedAt = now;
-      this.articleRepository.save(a);
-    });
-  }
-
-  nullifyCategoryId(categoryId: string): void {
-    const now = Date.now();
-    this.articleRepository.findByCategoryId(categoryId).forEach((a) => {
-      a.categoryId = null;
-      a.updatedAt = now;
-      this.articleRepository.save(a);
-    });
-  }
-
-  validateExists(id: string): void {
-    if (!this.articleRepository.findById(id)) {
+  async validateExists(id: string): Promise<void> {
+    const found = await this.articleRepository.findById(id);
+    if (!found) {
       throw new UnprocessableEntityException(`Article ${id} does not exist`);
     }
   }
