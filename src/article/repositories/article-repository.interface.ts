@@ -1,12 +1,11 @@
 import { Article } from '../article.entity';
+import { ArticleFilter } from '../article.service';
 
 export const ARTICLE_REPOSITORY = 'ARTICLE_REPOSITORY';
 
 export interface IArticleRepository {
-  findAll(): Article[];
-  findById(id: string): Article | undefined;
-  save(article: Article): Article;
-  delete(id: string): void;
-  findByAuthorId(authorId: string): Article[];
-  findByCategoryId(categoryId: string): Article[];
+  findAll(filter?: ArticleFilter): Promise<Article[]>;
+  findById(id: string): Promise<Article | undefined>;
+  save(article: Article): Promise<Article>;
+  delete(id: string): Promise<void>;
 }

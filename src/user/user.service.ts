@@ -1,6 +1,5 @@
 import {
   ForbiddenException,
-  forwardRef,
   Inject,
   Injectable,
   NotFoundException,
@@ -10,8 +9,6 @@ import { User } from './user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { UserRole } from '../common/enums/user-role.enum';
-import { ArticleService } from '../article/article.service';
-import { CommentService } from '../comment/comment.service';
 import {
   IUserRepository,
   USER_REPOSITORY,
@@ -29,28 +26,26 @@ export class UserService {
   constructor(
     @Inject(USER_REPOSITORY)
     private readonly userRepository: IUserRepository,
-    @Inject(forwardRef(() => ArticleService))
-    private readonly articleService: ArticleService,
-    @Inject(forwardRef(() => CommentService))
-    private readonly commentService: CommentService,
   ) {}
 
   private omitPassword({ password: _password, ...safe }: User): SafeUser {
     return safe;
   }
 
-  findAll(query: ListQuery = {}): SafeUser[] | PaginatedResult<SafeUser> {
-    const users = this.userRepository.findAll().map(this.omitPassword);
+  async findAll(
+    query: ListQuery = {},
+  ): Promise<SafeUser[] | PaginatedResult<SafeUser>> {
+    const users = (await this.userRepository.findAll()).map(this.omitPassword);
     return applyListQuery(users, query);
   }
 
-  findOne(id: string): SafeUser {
-    const user = this.userRepository.findById(id);
+  async findOne(id: string): Promise<SafeUser> {
+    const user = await this.userRepository.findById(id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
     return this.omitPassword(user);
   }
 
-  create(dto: CreateUserDto): SafeUser {
+  async create(dto: CreateUserDto): Promise<SafeUser> {
     const now = Date.now();
     const user: User = {
       id: randomUUID(),
@@ -60,27 +55,25 @@ export class UserService {
       createdAt: now,
       updatedAt: now,
     };
-    this.userRepository.save(user);
+    await this.userRepository.save(user);
     return this.omitPassword(user);
   }
 
-  updatePassword(id: string, dto: UpdatePasswordDto): SafeUser {
-    const user = this.userRepository.findById(id);
+  async updatePassword(id: string, dto: UpdatePasswordDto): Promise<SafeUser> {
+    const user = await this.userRepository.findById(id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
     if (user.password !== dto.oldPassword) {
       throw new ForbiddenException('Old password is incorrect');
     }
     user.password = dto.newPassword;
     user.updatedAt = Date.now();
-    this.userRepository.save(user);
-    return this.omitPassword(user);
+    const saved = await this.userRepository.save(user);
+    return this.omitPassword(saved);
   }
 
-  remove(id: string): void {
-    const user = this.userRepository.findById(id);
+  async remove(id: string): Promise<void> {
+    const user = await this.userRepository.findById(id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
-    this.articleService.nullifyAuthor(id);
-    this.commentService.deleteByAuthor(id);
-    this.userRepository.delete(id);
+    await this.userRepository.delete(id);
   }
 }

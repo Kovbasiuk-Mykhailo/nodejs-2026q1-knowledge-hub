@@ -3,10 +3,10 @@ import { Comment } from '../comment.entity';
 export const COMMENT_REPOSITORY = 'COMMENT_REPOSITORY';
 
 export interface ICommentRepository {
-  findAll(filter?: { articleId?: string }): Comment[];
-  findById(id: string): Comment | undefined;
-  save(comment: Comment): Comment;
-  delete(id: string): void;
-  deleteByArticleId(articleId: string): void;
-  deleteByAuthorId(authorId: string): void;
+  findAll(filter?: { articleId?: string }): Promise<Comment[]>;
+  findById(id: string): Promise<Comment | undefined>;
+  save(comment: Comment): Promise<Comment>;
+  delete(id: string): Promise<void>;
+  deleteByArticleId(articleId: string): Promise<void>;
+  deleteByAuthorId(authorId: string): Promise<void>;
 }
