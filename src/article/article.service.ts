@@ -2,7 +2,6 @@ import {
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
-  forwardRef,
   Inject,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -10,7 +9,6 @@ import { Article } from './article.entity';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { ArticleStatus } from '../common/enums/article-status.enum';
-import { CommentService } from '../comment/comment.service';
 import {
   IArticleRepository,
   ARTICLE_REPOSITORY,
@@ -28,8 +26,6 @@ export class ArticleService {
   constructor(
     @Inject(ARTICLE_REPOSITORY)
     private readonly articleRepository: IArticleRepository,
-    @Inject(forwardRef(() => CommentService))
-    private readonly commentService: CommentService,
   ) {}
 
   async findAll(
@@ -75,7 +71,6 @@ export class ArticleService {
 
   async remove(id: string): Promise<void> {
     await this.findOne(id);
-    await this.commentService.deleteByArticle(id);
     await this.articleRepository.delete(id);
   }
 

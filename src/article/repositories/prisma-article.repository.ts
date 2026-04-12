@@ -88,42 +88,43 @@ export class PrismaArticleRepository implements IArticleRepository {
       create: { name },
     }));
 
-    const existing = await this.prisma.article.findUnique({
-      where: { id: article.id },
-      include: { tags: true },
-    });
-
-    if (existing) {
-      const row = await this.prisma.article.update({
+    const row = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.article.findUnique({
         where: { id: article.id },
+      });
+
+      if (existing) {
+        return tx.article.update({
+          where: { id: article.id },
+          data: {
+            title: article.title,
+            content: article.content,
+            status: article.status as unknown as PrismaArticleStatus,
+            authorId: article.authorId,
+            categoryId: article.categoryId,
+            tags: {
+              set: [],
+              connectOrCreate: tagConnectOrCreate,
+            },
+          },
+          include: { tags: true },
+        });
+      }
+
+      return tx.article.create({
         data: {
+          id: article.id,
           title: article.title,
           content: article.content,
           status: article.status as unknown as PrismaArticleStatus,
           authorId: article.authorId,
           categoryId: article.categoryId,
-          tags: {
-            set: [],
-            connectOrCreate: tagConnectOrCreate,
-          },
+          tags: { connectOrCreate: tagConnectOrCreate },
         },
         include: { tags: true },
       });
-      return this.toEntity(row);
-    }
-
-    const row = await this.prisma.article.create({
-      data: {
-        id: article.id,
-        title: article.title,
-        content: article.content,
-        status: article.status as unknown as PrismaArticleStatus,
-        authorId: article.authorId,
-        categoryId: article.categoryId,
-        tags: { connectOrCreate: tagConnectOrCreate },
-      },
-      include: { tags: true },
     });
+
     return this.toEntity(row);
   }
 

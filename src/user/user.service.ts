@@ -54,8 +54,8 @@ export class UserService {
       createdAt: now,
       updatedAt: now,
     };
-    await this.userRepository.save(user);
-    return this.omitPassword(user);
+    const saved = await this.userRepository.save(user);
+    return this.omitPassword(saved);
   }
 
   async updatePassword(id: string, dto: UpdatePasswordDto): Promise<SafeUser> {
