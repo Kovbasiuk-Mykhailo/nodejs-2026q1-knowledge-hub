@@ -9,10 +9,14 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Request } from 'express';
 import { CommentService } from './comment.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '../common/enums/user-role.enum';
 
 @ApiTags('Comments')
 @Controller('comment')
@@ -37,10 +41,12 @@ export class CommentController {
   }
 
   @Post()
+  @Roles(UserRole.EDITOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create comment' })
   @ApiResponse({ status: 201, description: 'Comment created' })
   @ApiResponse({ status: 400, description: 'Invalid body or invalid UUID' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
   @ApiResponse({
     status: 422,
     description: 'Referenced article does not exist',
@@ -50,12 +56,14 @@ export class CommentController {
   }
 
   @Delete(':id')
+  @Roles(UserRole.EDITOR, UserRole.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete comment' })
   @ApiResponse({ status: 204, description: 'Comment deleted' })
   @ApiResponse({ status: 400, description: 'Invalid UUID' })
+  @ApiResponse({ status: 403, description: 'Insufficient permissions' })
   @ApiResponse({ status: 404, description: 'Comment not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.commentService.remove(id);
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.commentService.remove(id, (req as any).user);
   }
 }

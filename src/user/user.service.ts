@@ -1,10 +1,12 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
+import * as bcrypt from 'bcrypt';
 import { User } from './user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
@@ -24,7 +26,9 @@ export class UserService {
     private readonly userRepository: IUserRepository,
   ) {}
 
-  private omitPassword({ password: _password, ...safe }: User): SafeUser {
+  private omitPassword(user: User): SafeUser {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password, ...safe } = user;
     return safe;
   }
 
@@ -38,6 +42,10 @@ export class UserService {
     return { ...result, data: result.data.map(this.omitPassword) };
   }
 
+  async findByLogin(login: string): Promise<User | undefined> {
+    return this.userRepository.findByLogin(login);
+  }
+
   async findOne(id: string): Promise<SafeUser> {
     const user = await this.userRepository.findById(id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
@@ -45,11 +53,17 @@ export class UserService {
   }
 
   async create(dto: CreateUserDto): Promise<SafeUser> {
+    const existing = await this.userRepository.findByLogin(dto.login);
+    if (existing) {
+      throw new BadRequestException(`Login '${dto.login}' is already taken`);
+    }
+    const salt = Number(process.env.CRYPT_SALT) || 10;
+    const hashedPassword = await bcrypt.hash(dto.password, salt);
     const now = Date.now();
     const user: User = {
       id: randomUUID(),
       login: dto.login,
-      password: dto.password,
+      password: hashedPassword,
       role: dto.role ?? UserRole.VIEWER,
       createdAt: now,
       updatedAt: now,
@@ -61,10 +75,12 @@ export class UserService {
   async updatePassword(id: string, dto: UpdatePasswordDto): Promise<SafeUser> {
     const user = await this.userRepository.findById(id);
     if (!user) throw new NotFoundException(`User ${id} not found`);
-    if (user.password !== dto.oldPassword) {
+    const isMatch = await bcrypt.compare(dto.oldPassword, user.password);
+    if (!isMatch) {
       throw new ForbiddenException('Old password is incorrect');
     }
-    user.password = dto.newPassword;
+    const salt = Number(process.env.CRYPT_SALT) || 10;
+    user.password = await bcrypt.hash(dto.newPassword, salt);
     user.updatedAt = Date.now();
     const saved = await this.userRepository.save(user);
     return this.omitPassword(saved);
