@@ -7,6 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UserService } from '../user/user.service';
+import { TokenBlacklistService } from './token-blacklist.service';
 import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -17,6 +18,7 @@ export class AuthService {
   constructor(
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
+    private readonly tokenBlacklist: TokenBlacklistService,
   ) {}
 
   async signup(dto: SignupDto) {
@@ -46,6 +48,9 @@ export class AuthService {
     if (!dto.refreshToken) {
       throw new UnauthorizedException('Refresh token is missing');
     }
+    if (this.tokenBlacklist.has(dto.refreshToken)) {
+      throw new ForbiddenException('Refresh token has been invalidated');
+    }
     try {
       const payload = this.jwtService.verify<
         JwtPayload & { iat: number; exp: number }
@@ -57,6 +62,12 @@ export class AuthService {
       });
     } catch {
       throw new ForbiddenException('Refresh token is invalid or expired');
+    }
+  }
+
+  async logout(refreshToken: string): Promise<void> {
+    if (refreshToken) {
+      this.tokenBlacklist.add(refreshToken);
     }
   }
 
