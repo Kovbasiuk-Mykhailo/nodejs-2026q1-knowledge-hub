@@ -26,7 +26,9 @@ export class UserService {
     private readonly userRepository: IUserRepository,
   ) {}
 
-  private omitPassword({ password: _password, ...safe }: User): SafeUser {
+  private omitPassword(user: User): SafeUser {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password, ...safe } = user;
     return safe;
   }
 
