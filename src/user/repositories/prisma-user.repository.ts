@@ -58,6 +58,11 @@ export class PrismaUserRepository implements IUserRepository {
     return user ? this.toEntity(user) : undefined;
   }
 
+  async findByLogin(login: string): Promise<User | undefined> {
+    const user = await this.prisma.user.findUnique({ where: { login } });
+    return user ? this.toEntity(user) : undefined;
+  }
+
   async save(user: User): Promise<User> {
     const saved = await this.prisma.user.upsert({
       where: { id: user.id },
