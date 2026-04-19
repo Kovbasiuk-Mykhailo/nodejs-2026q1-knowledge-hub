@@ -1,9 +1,12 @@
 import {
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnprocessableEntityException,
   Inject,
 } from '@nestjs/common';
+import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
+import { UserRole } from '../common/enums/user-role.enum';
 import { randomUUID } from 'crypto';
 import { Article } from './article.entity';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -57,8 +60,15 @@ export class ArticleService {
     return this.articleRepository.save(article);
   }
 
-  async update(id: string, dto: UpdateArticleDto): Promise<Article> {
+  async update(
+    id: string,
+    dto: UpdateArticleDto,
+    actor?: JwtPayload,
+  ): Promise<Article> {
     const article = await this.findOne(id);
+    if (actor?.role === UserRole.EDITOR && article.authorId !== actor.userId) {
+      throw new ForbiddenException('You can only update your own articles');
+    }
     if (dto.title !== undefined) article.title = dto.title;
     if (dto.content !== undefined) article.content = dto.content;
     if (dto.status !== undefined) article.status = dto.status;

@@ -1,9 +1,12 @@
 import {
+  ForbiddenException,
   forwardRef,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
+import { UserRole } from '../common/enums/user-role.enum';
 import { randomUUID } from 'crypto';
 import { Comment } from './comment.entity';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -44,9 +47,12 @@ export class CommentService {
     return this.commentRepository.save(comment);
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, actor?: JwtPayload): Promise<void> {
     const comment = await this.commentRepository.findById(id);
     if (!comment) throw new NotFoundException(`Comment ${id} not found`);
+    if (actor?.role === UserRole.EDITOR && comment.authorId !== actor.userId) {
+      throw new ForbiddenException('You can only delete your own comments');
+    }
     await this.commentRepository.delete(id);
   }
 
