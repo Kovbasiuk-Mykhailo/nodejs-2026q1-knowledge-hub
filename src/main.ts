@@ -32,6 +32,27 @@ async function bootstrap() {
   SwaggerModule.setup('doc', app, document);
 
   const port = process.env.PORT ?? 4000;
-  await app.listen(port);
+  const server = await app.listen(port);
+
+  async function gracefulShutdown(exitCode: number): Promise<void> {
+    logger.error('Initiating graceful shutdown...', 'Process');
+    server.close(() => {
+      logger.error('HTTP server closed.', 'Process');
+    });
+    await app.close();
+    process.exit(exitCode);
+  }
+
+  process.on('uncaughtException', (error: Error) => {
+    logger.error(`uncaughtException: ${error.message}`, error.stack, 'Process');
+    void gracefulShutdown(1);
+  });
+
+  process.on('unhandledRejection', (reason: unknown) => {
+    const message = reason instanceof Error ? reason.message : String(reason);
+    const stack = reason instanceof Error ? reason.stack : undefined;
+    logger.error(`unhandledRejection: ${message}`, stack, 'Process');
+    void gracefulShutdown(1);
+  });
 }
 bootstrap();
