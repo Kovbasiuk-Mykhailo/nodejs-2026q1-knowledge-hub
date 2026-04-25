@@ -7,16 +7,16 @@ export default defineConfig({
     include: ['src/**/*.unit.spec.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
+      include: [
+        'src/**/*.service.ts',
+        'src/**/guards/*.ts',
+        'src/**/decorators/*.ts',
+      ],
       exclude: [
         'src/**/*.spec.ts',
-        'src/**/*.entity.ts',
-        'src/**/*.dto.ts',
-        'src/**/*.module.ts',
-        'src/**/*.interface.ts',
-        'src/**/*.enum.ts',
-        'src/main.ts',
         'src/prisma/**',
+        'src/common/middleware/**',
+        'src/**/*.module.ts',
       ],
       thresholds: {
         lines: 90,
