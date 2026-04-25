@@ -1,10 +1,5 @@
-import {
-  ForbiddenException,
-  forwardRef,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { forwardRef, Inject, Injectable } from '@nestjs/common';
+import { NotFoundError, ForbiddenError } from '../common/errors/app-errors';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 import { UserRole } from '../common/enums/user-role.enum';
 import { randomUUID } from 'crypto';
@@ -31,7 +26,7 @@ export class CommentService {
 
   async findOne(id: string): Promise<Comment> {
     const comment = await this.commentRepository.findById(id);
-    if (!comment) throw new NotFoundException(`Comment ${id} not found`);
+    if (!comment) throw new NotFoundError(`Comment ${id} not found`);
     return comment;
   }
 
@@ -49,9 +44,9 @@ export class CommentService {
 
   async remove(id: string, actor?: JwtPayload): Promise<void> {
     const comment = await this.commentRepository.findById(id);
-    if (!comment) throw new NotFoundException(`Comment ${id} not found`);
+    if (!comment) throw new NotFoundError(`Comment ${id} not found`);
     if (actor?.role === UserRole.EDITOR && comment.authorId !== actor.userId) {
-      throw new ForbiddenException('You can only delete your own comments');
+      throw new ForbiddenError('You can only delete your own comments');
     }
     await this.commentRepository.delete(id);
   }
