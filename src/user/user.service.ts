@@ -1,10 +1,9 @@
+import { Inject, Injectable } from '@nestjs/common';
 import {
-  BadRequestException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+  NotFoundError,
+  ValidationError,
+  ForbiddenError,
+} from '../common/errors/app-errors';
 import { randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { User } from './user.entity';
@@ -48,14 +47,14 @@ export class UserService {
 
   async findOne(id: string): Promise<SafeUser> {
     const user = await this.userRepository.findById(id);
-    if (!user) throw new NotFoundException(`User ${id} not found`);
+    if (!user) throw new NotFoundError(`User ${id} not found`);
     return this.omitPassword(user);
   }
 
   async create(dto: CreateUserDto): Promise<SafeUser> {
     const existing = await this.userRepository.findByLogin(dto.login);
     if (existing) {
-      throw new BadRequestException(`Login '${dto.login}' is already taken`);
+      throw new ValidationError(`Login '${dto.login}' is already taken`);
     }
     const salt = Number(process.env.CRYPT_SALT) || 10;
     const hashedPassword = await bcrypt.hash(dto.password, salt);
@@ -74,10 +73,10 @@ export class UserService {
 
   async updatePassword(id: string, dto: UpdatePasswordDto): Promise<SafeUser> {
     const user = await this.userRepository.findById(id);
-    if (!user) throw new NotFoundException(`User ${id} not found`);
+    if (!user) throw new NotFoundError(`User ${id} not found`);
     const isMatch = await bcrypt.compare(dto.oldPassword, user.password);
     if (!isMatch) {
-      throw new ForbiddenException('Old password is incorrect');
+      throw new ForbiddenError('Old password is incorrect');
     }
     const salt = Number(process.env.CRYPT_SALT) || 10;
     user.password = await bcrypt.hash(dto.newPassword, salt);
@@ -88,7 +87,7 @@ export class UserService {
 
   async remove(id: string): Promise<void> {
     const user = await this.userRepository.findById(id);
-    if (!user) throw new NotFoundException(`User ${id} not found`);
+    if (!user) throw new NotFoundError(`User ${id} not found`);
     await this.userRepository.delete(id);
   }
 }

@@ -1,4 +1,5 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { NotFoundError } from '../common/errors/app-errors';
 import { randomUUID } from 'crypto';
 import { Category } from './category.entity';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -24,7 +25,7 @@ export class CategoryService {
 
   async findOne(id: string): Promise<Category> {
     const category = await this.categoryRepository.findById(id);
-    if (!category) throw new NotFoundException(`Category ${id} not found`);
+    if (!category) throw new NotFoundError(`Category ${id} not found`);
     return category;
   }
 
@@ -46,7 +47,7 @@ export class CategoryService {
 
   async remove(id: string): Promise<void> {
     const category = await this.categoryRepository.findById(id);
-    if (!category) throw new NotFoundException(`Category ${id} not found`);
+    if (!category) throw new NotFoundError(`Category ${id} not found`);
     await this.categoryRepository.delete(id);
   }
 }

@@ -1,8 +1,5 @@
-import {
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { ForbiddenError, UnauthorizedError } from '../common/errors/app-errors';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UserService } from '../user/user.service';
@@ -30,11 +27,11 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.userService.findByLogin(dto.login);
     if (!user) {
-      throw new ForbiddenException('Invalid credentials');
+      throw new ForbiddenError('Invalid credentials');
     }
     const isPasswordValid = await bcrypt.compare(dto.password, user.password);
     if (!isPasswordValid) {
-      throw new ForbiddenException('Invalid credentials');
+      throw new ForbiddenError('Invalid credentials');
     }
     return this.generateTokens({
       userId: user.id,
@@ -45,10 +42,10 @@ export class AuthService {
 
   async refresh(dto: RefreshDto) {
     if (!dto.refreshToken) {
-      throw new UnauthorizedException('Refresh token is missing');
+      throw new UnauthorizedError('Refresh token is missing');
     }
     if (this.tokenBlacklist.has(dto.refreshToken)) {
-      throw new ForbiddenException('Refresh token has been invalidated');
+      throw new ForbiddenError('Refresh token has been invalidated');
     }
     try {
       const payload = this.jwtService.verify<
@@ -60,7 +57,7 @@ export class AuthService {
         role: payload.role,
       });
     } catch {
-      throw new ForbiddenException('Refresh token is invalid or expired');
+      throw new ForbiddenError('Refresh token is invalid or expired');
     }
   }
 

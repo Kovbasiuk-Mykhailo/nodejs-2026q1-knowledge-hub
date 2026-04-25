@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as dotenv from 'dotenv';
 import { AppModule } from './app.module';
 import { AppLoggerService } from './common/logger/app-logger.service';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 dotenv.config();
 
@@ -11,6 +12,8 @@ async function bootstrap() {
   const logger = new AppLoggerService();
 
   const app = await NestFactory.create(AppModule, { logger });
+
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   app.useGlobalPipes(
     new ValidationPipe({
