@@ -37,3 +37,36 @@ export class ForbiddenError extends Error {
     Object.setPrototypeOf(this, new.target.prototype);
   }
 }
+
+export class RateLimitError extends Error {
+  readonly statusCode = 429;
+
+  constructor(
+    message = 'Too Many Requests',
+    public readonly retryAfter = 60,
+  ) {
+    super(message);
+    this.name = 'RateLimitError';
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export class ServiceUnavailableError extends Error {
+  readonly statusCode = 503;
+
+  constructor(message = 'Service Unavailable') {
+    super(message);
+    this.name = 'ServiceUnavailableError';
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
+
+export class GeminiAuthError extends Error {
+  readonly statusCode = 500;
+
+  constructor(message = 'AI service authentication error') {
+    super(message);
+    this.name = 'GeminiAuthError';
+    Object.setPrototypeOf(this, new.target.prototype);
+  }
+}
