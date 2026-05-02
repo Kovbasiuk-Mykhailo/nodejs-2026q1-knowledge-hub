@@ -45,9 +45,10 @@ export class AppLoggerService extends ConsoleLogger {
   protected formatMessage(
     level: string,
     message: string,
-    context?: string,
+    ...rest: unknown[]
   ): string {
     if (this.isProduction) {
+      const context = rest[0] as string | undefined;
       return (
         JSON.stringify({
           timestamp: new Date().toISOString(),
@@ -57,7 +58,12 @@ export class AppLoggerService extends ConsoleLogger {
         }) + '\n'
       );
     }
-    return null as unknown as string;
+    // In development, delegate to ConsoleLogger's formatting
+    return (super.formatMessage as (...args: unknown[]) => string)(
+      level,
+      message,
+      ...rest,
+    );
   }
 
   private writeToFile(level: string, message: string, context?: string): void {
