@@ -115,3 +115,41 @@ npm run format
 Press <kbd>F5</kbd> to debug.
 
 For more information, visit: https://code.visualstudio.com/docs/editor/debugging
+
+---
+
+## AI Integration (Google Gemini)
+
+The API includes AI-powered endpoints powered by the **Google Gemini** free-tier API (`gemini-2.5-flash` model by default).
+
+### How to obtain a Gemini API key
+
+1. Go to [Google AI Studio](https://aistudio.google.com/)
+2. Sign in with a Google account
+3. Click on **"Get Started"**
+4. Click on **"Get API Key"** on left sidebar
+5. Click on **"Create API key"**
+6. Enter a name for your API key, choose a project and click **"Create key"**
+7. Copy the generated key
+
+> **Note:** The free tier has usage quotas. Regional availability may vary.
+
+### Environment variables
+
+Add the following to your `.env` file (copy from `.env.example`):
+
+```dotenv
+GEMINI_API_KEY=AIza...          # your API key from Google AI Studio
+GEMINI_API_BASE_URL=https://generativelanguage.googleapis.com
+GEMINI_MODEL=gemini-2.5-flash   # or another available model
+AI_RATE_LIMIT_RPM=20            # max requests per minute to AI endpoints
+AI_CACHE_TTL_SEC=300            # response cache TTL in seconds (5 min default)
+```
+
+### Known limitations
+
+- **Free-tier quotas:** `gemini-2.5-flash` is limited to 10 requests per minute and 250 requests per day on the free tier. The app's own rate limiter (`AI_RATE_LIMIT_RPM`) adds a second layer of protection, but the underlying Gemini quota is enforced by Google.
+- **Latency:** Cold responses typically take 1–4 seconds depending on article length and prompt complexity. Cached responses are instant.
+- **Regional availability:** Gemini API access may be restricted in certain regions. If you encounter auth or connectivity errors, verify your region is supported at [Google AI Studio](https://aistudio.google.com).
+- **Context window:** Very long articles may be truncated by the model's context window limits.
+- **Response caching:** The in-memory cache resets on server restart. Responses are cached by `articleId + updatedAt + request params`, so editing an article automatically invalidates its cached AI responses.

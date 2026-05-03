@@ -19,7 +19,7 @@ import { UserQueryDto } from '../../user/dto/user-query.dto';
 
 const hasErrors = async (DtoClass: any, data: object) => {
   const instance = plainToInstance(DtoClass, data);
-  const errors = await validate(instance);
+  const errors = await validate(instance as object);
   return errors.length > 0;
 };
 

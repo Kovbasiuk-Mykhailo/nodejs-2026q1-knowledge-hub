@@ -12,6 +12,9 @@ import {
   ValidationError,
   UnauthorizedError,
   ForbiddenError,
+  RateLimitError,
+  ServiceUnavailableError,
+  GeminiAuthError,
 } from '../errors/app-errors';
 
 interface AppError extends Error {
@@ -23,7 +26,10 @@ function isAppError(err: unknown): err is AppError {
     err instanceof NotFoundError ||
     err instanceof ValidationError ||
     err instanceof UnauthorizedError ||
-    err instanceof ForbiddenError
+    err instanceof ForbiddenError ||
+    err instanceof RateLimitError ||
+    err instanceof ServiceUnavailableError ||
+    err instanceof GeminiAuthError
   );
 }
 
@@ -35,7 +41,9 @@ function statusToText(statusCode: number): string {
     404: 'Not Found',
     409: 'Conflict',
     422: 'Unprocessable Entity',
+    429: 'Too Many Requests',
     500: 'Internal Server Error',
+    503: 'Service Unavailable',
   };
   return map[statusCode] ?? 'Internal Server Error';
 }
@@ -58,6 +66,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         `${exception.name}: ${exception.message}`,
         exception.stack,
       );
+      if (exception instanceof RateLimitError) {
+        response.setHeader('Retry-After', String(exception.retryAfter));
+      }
     } else if (exception instanceof HttpException) {
       statusCode = exception.getStatus();
       const body = exception.getResponse();
